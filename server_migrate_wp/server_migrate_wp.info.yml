@@ -1,0 +1,7 @@
+type: module
+name: Server Migrate WP
+description: 'Migrates wp content into the site'
+package: Server
+core_version_requirement: ^9 | ^10
+dependencies:
+  - migrate_plus:migrate_plus

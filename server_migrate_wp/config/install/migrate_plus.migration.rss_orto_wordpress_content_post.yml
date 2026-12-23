@@ -1,0 +1,174 @@
+langcode: es
+status: true
+dependencies: {  }
+id: rss_orto_wordpress_content_post
+class: null
+field_plugin_method: null
+cck_plugin_method: null
+migration_tags:
+  - WordPress
+migration_group: rss_orto_wp
+label: 'Import content from WordPress XML'
+source:
+  plugin: url
+  data_fetcher_plugin: file
+  data_parser_plugin: xml
+  urls: {  }
+  item_selector: '/rss/channel/item[wp:post_type="post"]'
+  constants:
+    news_type_label: Noticias
+    safe_tags: '<br><p><h2><h3><h4><h5><h6><cite><dl><dt><dd><span><a><blockquote><ul><ol><strong><em><code><li>'
+  fields:
+    -
+      name: title
+      label: 'Content title'
+      selector: title
+    -
+      name: post_id
+      label: 'Unique content ID'
+      selector: 'wp:post_id'
+    -
+      name: content
+      label: 'Body of the content'
+      selector: 'content:encoded'
+    -
+      name: excerpt
+      label: 'Excerpt of the content'
+      selector: 'excerpt:encoded'
+    -
+      name: pubDate
+      label: 'Publish date of the content'
+      selector: pubDate
+    -
+      name: post_date
+      label: 'Post date of the content'
+      selector: 'wp:post_date'
+    -
+      name: status
+      label: 'Published status of the content'
+      selector: 'wp:status'
+    -
+      name: creator
+      label: 'Username of the content creator'
+      selector: 'dc:creator'
+    -
+      name: post_tag
+      label: 'Tags assigned to the content item'
+      selector: 'category[@domain="post_tag"]/@nicename'
+    -
+      name: category
+      label: 'Categories assigned to the content item'
+      selector: 'category[@domain="category"]/@nicename'
+    -
+      name: thumbnail_id
+      label: 'Thumbnail assigned to the content item (Featured image)'
+      selector: "wp:postmeta[wp:meta_key='_thumbnail_id']/wp:meta_value"
+    -
+      name: link
+      label: 'Persistent path'
+      selector: link
+  ids:
+    post_id:
+      type: integer
+process:
+  title:
+    -
+      plugin: skip_on_empty
+      method: row
+      source: title
+      message: 'Cannot import empty titles. This may include trashed posts from the WordPress import file.'
+  field_body/value:
+    -
+      plugin: callback
+      callable: strip_tags
+      unpack_source: true
+      source:
+        - content
+        - constants/safe_tags
+  field_body/summary:
+    -
+      plugin: get
+      source: excerpt
+  created:
+    -
+      plugin: callback
+      source: post_date
+      callable: strtotime
+  changed:
+    -
+      plugin: get
+      source: '@created'
+  status:
+    -
+      plugin: static_map
+      source: status
+      default_value: 0
+      map:
+        publish: 1
+  path/pathauto:
+    -
+      plugin: default_value
+      default_value: 0
+  path/alias:
+    -
+      plugin: str_replace
+      source: link
+      search: 'https://www.ortodonciaperera.com'
+      replace: ''
+    -
+      plugin: str_replace
+      search: /\/$/
+      replace: ''
+      regex: true
+    -
+      plugin: str_replace
+      search: '/^(?=^\/\?)(.*)$/'
+      replace: ''
+      regex: true
+  uid:
+    plugin: default_value
+    default_value: '2'
+  field_body/format:
+    plugin: default_value
+    default_value: basic_html
+  type:
+    plugin: default_value
+    default_value: news
+  field_featured_image:
+    plugin: entity_lookup
+    value_key: name
+    entity_type: media
+    ignore_case: true
+    operator: STARTS_WITH
+    source: post_id
+  field_news_type:
+    plugin: entity_lookup
+    source: constants/news_type_label
+  field_wp_post_id:
+    plugin: get
+    source: post_id
+  paragraph_gallery:
+    -
+      plugin: migration_lookup
+      migration: rss_orto_wordpress_content_media_gallery
+      source: post_id
+    -
+      plugin: null_as_array
+  field_paragraphs/target_id:
+    -
+      plugin: extract
+      source: '@paragraph_gallery'
+      index:
+        - 0
+  field_paragraphs/target_revision_id:
+    -
+      plugin: extract
+      source: '@paragraph_gallery'
+      index:
+        - 1
+destination:
+  plugin: 'entity:node'
+migration_dependencies:
+  required:
+    - rss_orto_wordpress_media_image
+    - rss_orto_wordpress_content_media_gallery

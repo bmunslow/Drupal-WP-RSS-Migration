@@ -1,0 +1,7 @@
+services:
+  server_migrate_wp.response_subscriber:
+    class: Drupal\server_migrate_wp\EventSubscriber\ResponseSubscriber
+    arguments:
+      - '@path.matcher'
+    tags:
+      - { name: event_subscriber }

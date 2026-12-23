@@ -1,0 +1,106 @@
+langcode: es
+status: true
+dependencies: {  }
+id: rss_orto_wordpress_attachments
+class: null
+field_plugin_method: null
+cck_plugin_method: null
+migration_tags:
+  - WordPress
+migration_group: rss_orto_wp
+label: 'Import files from WordPress XML'
+source:
+  plugin: url
+  data_fetcher_plugin: file
+  data_parser_plugin: xml
+  urls: {  }
+  item_selector: '/rss/channel/item[wp:post_type="attachment"]'
+  constants:
+    file_dest_uri: 'public://attachments_files'
+  fields:
+    -
+      name: title
+      label: 'Attachment title'
+      selector: title
+    -
+      name: post_id
+      label: 'Unique content ID'
+      selector: 'wp:post_id'
+    -
+      name: content
+      label: 'Description of the file'
+      selector: 'content:encoded'
+    -
+      name: excerpt
+      label: 'Caption for the file'
+      selector: 'excerpt:encoded'
+    -
+      name: pubDate
+      label: 'Publish date of the file'
+      selector: pubDate
+    -
+      name: post_date
+      label: 'Post date of the file'
+      selector: 'wp:post_date'
+    -
+      name: creator
+      label: 'Username of the content creator'
+      selector: 'dc:creator'
+    -
+      name: attachment_url
+      label: 'Full URL of the file on the source system'
+      selector: 'wp:attachment_url'
+    -
+      name: alt
+      label: 'Alt text for an image'
+      selector: 'wp:postmeta/wp:meta_value'
+  ids:
+    post_id:
+      type: integer
+process:
+  destination_file:
+    -
+      plugin: callback
+      callable: basename
+      source: attachment_url
+  filename:
+    -
+      plugin: concat
+      source:
+        - post_id
+        - '@destination_file'
+      delimiter: '-'
+  destination_full_path:
+    -
+      plugin: concat
+      delimiter: /
+      source:
+        - constants/file_dest_uri
+        - '@filename'
+    -
+      plugin: urlencode
+  uri:
+    -
+      plugin: file_copy
+      source:
+        - attachment_url
+        - '@destination_full_path'
+  created:
+    -
+      plugin: callback
+      source: post_date
+      callable: strtotime
+  changed:
+    -
+      plugin: get
+      source: '@created'
+  status:
+    -
+      plugin: default_value
+      default_value: 1
+  uid:
+    plugin: default_value
+    default_value: '2'
+destination:
+  plugin: 'entity:file'
+migration_dependencies: null
